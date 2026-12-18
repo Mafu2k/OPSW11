@@ -1,54 +1,62 @@
 # OPSW11
 
-A small Windows 10/11 maintenance tool I wrote in C# (WPF, .NET 10). It wraps the usual
-"fix my PC" routine (temp cleanup, SFC, DISM, resetting Windows Update or the network stack)
-in one window, so I don't have to remember the commands or run them one by one.
+Narzędzie do konserwacji i naprawy Windows 10 i 11, napisane w C# (WPF, .NET 10). Zbiera
+w jednym oknie typowe czynności serwisowe: czyszczenie plików tymczasowych, SFC, DISM, reset
+Windows Update i stosu sieciowego. Nie trzeba pamiętać poleceń ani uruchamiać ich osobno.
 
-The app needs administrator rights (it asks via UAC on launch) and creates a system restore
-point before anything that changes the system.
+Aplikacja wymaga uprawnień administratora (prosi o nie przez UAC przy starcie) i przed każdą
+operacją zmieniającą system tworzy punkt przywracania.
 
-## What it does
+## Funkcje
 
-- **Quick Fix** is a safe one-click cleanup with no restart needed: user and Windows temp
-  files, Prefetch, DNS cache and the Windows Update download cache.
-- **Advanced Fix** runs `sfc /scannow`, `DISM /RestoreHealth`, a full Windows Update reset
-  and `netsh` Winsock/TCP-IP reset, one after another.
-- **Custom Fix** lets you pick any of the 14 individual operations (cleanup, network,
-  system repair, services, disk TRIM/defrag).
-- **Dashboard** shows live CPU, RAM, C: usage and uptime.
-- **Logs** keeps a filterable session log that can be exported. Log files go to
-  `%APPDATA%\OPSW11\Logi` and are rotated after 30 days.
+- **Szybka naprawa**: bezpieczne czyszczenie jednym kliknięciem, bez restartu. Usuwa pliki
+  tymczasowe użytkownika i systemu, Prefetch, pamięć podręczną DNS oraz pobrane pliki
+  Windows Update.
+- **Zaawansowana naprawa**: kolejno uruchamia `sfc /scannow`, `DISM /RestoreHealth`, pełny
+  reset Windows Update oraz reset Winsock i TCP/IP przez `netsh`.
+- **Naprawa własna**: dowolny wybór spośród 14 pojedynczych operacji (czyszczenie, sieć, naprawa
+  systemu, usługi, TRIM i defragmentacja dysku).
+- **Pulpit**: bieżące użycie procesora, pamięci RAM i dysku C: oraz czas pracy systemu.
+- **Logi**: dziennik sesji z filtrowaniem i eksportem. Pliki logów trafiają do
+  `%APPDATA%\OPSW11\Logi` i są usuwane po 30 dniach.
 
-Every long-running step can be cancelled. Cancelling kills the whole child process tree,
-so no elevated `sfc`/`dism` stays behind. The UI is available in Polish, English, German,
-Spanish, French and Ukrainian, with a light and dark theme. Both choices are remembered
-in `%APPDATA%\OPSW11\settings.json`.
+Każdy dłuższy krok można anulować. Anulowanie kończy całe drzewo procesów potomnych, więc
+w tle nie zostaje żaden uruchomiony z uprawnieniami `sfc` ani `dism`. Interfejs jest dostępny
+po polsku, angielsku, niemiecku, hiszpańsku, francusku i ukraińsku, w jasnym i ciemnym motywie.
+Oba wybory są zapisywane w `%APPDATA%\OPSW11\settings.json`.
 
-## Building
+## Budowanie
 
-You need the .NET 10 SDK on Windows.
+Wymagany jest .NET 10 SDK na Windowsie.
 
 ```bash
 cd OPSW11
 dotnet build -c Release
 
-# single self-contained exe in dist/
+# pojedynczy, samodzielny plik .exe w katalogu dist/
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist/
 ```
 
-## A few implementation notes
+## Bezpieczeństwo
 
-Since the app runs elevated, I tried not to give it easy ways to be abused:
+Aplikacja działa z uprawnieniami administratora, dlatego ograniczyłem możliwości jej nadużycia:
 
-- system tools (`sc.exe`, `net.exe`, ...) are always called by their full `System32` path
-  (`Helpers/SystemPaths.cs`), never through `PATH`,
-- service names and drive letters are validated before they go into command-line arguments,
-- the manifest requires admin, so the app never quietly runs with half the permissions.
+- narzędzia systemowe (`sc.exe`, `net.exe` i inne) są zawsze wywoływane pełną ścieżką
+  z `System32` (`Helpers/SystemPaths.cs`), nigdy przez zmienną `PATH`,
+- nazwy usług i litery dysków są walidowane, zanim trafią do argumentów wiersza poleceń,
+- manifest wymaga uprawnień administratora, więc aplikacja nie uruchomi się z niepełnymi
+  uprawnieniami.
 
-The code is split into `Services/` (one class per area: cleanup, repair, network, disk,
-backup, ...), `Views/` for the five screens and `Localization/` with a tiny `{loc:Loc Key}`
-markup extension that switches language live. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+## Struktura
 
-## License
+- `Services/`: po jednej klasie na obszar (czyszczenie, naprawa, sieć, dysk, kopie zapasowe,
+  usługi, logi, ustawienia),
+- `Views/`: pięć ekranów aplikacji,
+- `Localization/`: tłumaczenia i rozszerzenie znaczników `{loc:Loc Key}`, które zmienia język
+  bez restartu.
+
+Zmiany w kolejnych wersjach opisuje [CHANGELOG.md](CHANGELOG.md).
+
+## Licencja
 
 MIT
